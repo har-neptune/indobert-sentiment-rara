@@ -1,0 +1,5 @@
+youtube-comment-downloader
+pandas
+scikit-learn
+datasets
+transformers[torch]>=4.46
