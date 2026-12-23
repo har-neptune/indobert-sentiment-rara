@@ -8,6 +8,8 @@ from transformers import (AutoModelForSequenceClassification, AutoTokenizer,
                           DataCollatorWithPadding, Trainer, TrainingArguments, set_seed)
 
 MODEL = "indobenchmark/indobert-base-p1"
+# Bobot safetensors dari bot konversi Hugging Face (PR #5); main hanya punya format pickle lama.
+REVISI_BOBOT = "586591854cf699c0458277be22d0749c7476e3eb"
 LABELS = ["negatif", "netral", "positif"]
 SEED = 42
 
@@ -35,15 +37,16 @@ def main() -> None:
 
     def siapkan(bagian):
         data = Dataset.from_pandas(bagian[["text", "labels"]], preserve_index=False)
-        return data.map(lambda b: tokenizer(b["text"], truncation=True, max_length=128), batched=True)
+        return data.map(lambda b: tokenizer(b["text"], truncation=True, max_length=96), batched=True)
 
     model = AutoModelForSequenceClassification.from_pretrained(
-        MODEL, num_labels=len(LABELS),
+        MODEL, revision=REVISI_BOBOT, use_safetensors=True, num_labels=len(LABELS),
         id2label=dict(enumerate(LABELS)), label2id={l: i for i, l in enumerate(LABELS)})
 
     args = TrainingArguments(
         output_dir="hasil", num_train_epochs=4, learning_rate=2e-5,
-        per_device_train_batch_size=16, per_device_eval_batch_size=32,
+        per_device_train_batch_size=4, gradient_accumulation_steps=4,
+        per_device_eval_batch_size=8, gradient_checkpointing=True,
         eval_strategy="epoch", save_strategy="epoch", save_total_limit=1,
         load_best_model_at_end=True, metric_for_best_model="macro_f1",
         report_to="none", seed=SEED)
